@@ -5,9 +5,17 @@ from groq import Groq
 
 
 load_dotenv()
-
 # Client Anthropic
-client = Groq(api_key=os.getenv("GROQ_API_KEY"))
+_client: Optional[Groq] = None
+
+
+def get_client() -> Groq:
+    """Create the Groq client on first use, not at import time."""
+    global _client
+    if _client is None:
+        _client = Groq(api_key=os.getenv("GROQ_API_KEY"))
+    return _client
+
 
 MODEL = "llama-3.3-70b-versatile"
 
@@ -36,9 +44,9 @@ def summarize_single_chunk(
 ) -> str:
     prompt = build_summary_prompt(chunk, doc_type, instructions)
 
-    response = client.chat.completions.create(
+    response = get_client().chat.completions.create(
         model=MODEL,
-        max_tokens=1000,
+        max_tokens=max_tokens,
         messages=[{"role": "user", "content": prompt}]
     )
     return response.choices[0].message.content.strip()

@@ -1,19 +1,21 @@
-FROM python:3.11-slim
+FROM python:3.12-slim
 
 WORKDIR /app
 
-# Copier et installer les dépendances
-COPY requirements.txt .
-RUN pip install --no-cache-dir -r requirements.txt
+# Dépendances d'abord (meilleur cache Docker)
+COPY api/requirements.txt .
+RUN --mount=type=cache,target=/root/.cache/pip \
+    pip install --default-timeout=120 --retries=10 -r requirements.txt
+    
+# Code de l'API + pipeline NLP (src/) dans l'image
+COPY api/ .
+COPY src/ ./src/
 
-# Copier tout le code source
-COPY . .
+ENV PYTHONPATH=/app
 
-# Ajouter le chemin racine pour trouver le dossier src/
-ENV PYTHONPATH=/app:/app/..
-
-# Exposer le port
 EXPOSE 8000
 
-# Lancer l'API
+HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
+  CMD python -c "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')" || exit 1
+
 CMD ["uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8000"]

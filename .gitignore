@@ -2,3 +2,9 @@ __pycache__/
 *.pyc
 .venv/
 *.pdf
+.env
+**/.env
+!**/.env.example
+.pytest_cache/
+node_modules/
+dist/

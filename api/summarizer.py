@@ -343,7 +343,7 @@ def extractive_summary(text: str, num_sentences: int = 5) -> str:
     return "\n".join(f"- {s}" for s in ordered)
 
 
-# ============================================
+# ============================================ GROQ
 # CONTRAINTES UTILISATEUR
 # ============================================
 
