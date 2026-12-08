@@ -3,6 +3,7 @@ import sys
 import os
 import re
 import math
+import json
 from typing import List
 from format_summary import format_summary, format_as_financial_full
 
@@ -10,6 +11,7 @@ sys.path.append(os.path.dirname(os.path.dirname(__file__)))
 
 from src.chunk_text import chunk_text_by_paragraphs
 from src.merge import merge_summaries
+from llm_summarizer import try_llm_summary
 
 
 # ============================================
@@ -409,17 +411,40 @@ def summarize_text(
     doc_type: str = "général",
     instructions: str = "",
     output_format: str = "structuré",
+    info: dict = None,
 ) -> str:
     """
     Résumé extractif algorithmique avec métriques loguées côté backend.
     """
+    if info is None:
+        info = {}
+    info["method"] = "extractif"
+
     # ── Rapport financier : extraction directe depuis le texte complet
     if doc_type == "rapport_financier":
         print("[SUMMARIZER] Mode rapport financier — extraction directe des KPIs...")
         result = format_as_financial_full(text, instructions)
-        # Logguer les métriques (JSON non résumable classiquement)
-        print(f"[SUMMARIZER] Payload financier généré ({len(result)} chars)")
-        return result
+        # Filet de sécurité : 0 KPI trouvé = document probablement non financier
+        try:
+            payload = json.loads(result)
+            kpis_found = sum(1 for s in payload["dashboard"].values()
+                             for k in s["kpis"] if k["value"])
+        except Exception:
+            kpis_found = 1
+        if kpis_found > 0:
+            # Logguer les métriques (JSON non résumable classiquement)
+            print(f"[SUMMARIZER] Payload financier généré ({len(result)} chars)")
+            info["method"] = "financial"
+            return result
+        print("[SUMMARIZER] 0 KPI trouvé : résumé standard à la place")
+        doc_type = "general"
+
+    # ── Résumé abstractif par LLM (Groq) ; repli sur l'extractif si indisponible
+    llm_summary = try_llm_summary(text, doc_type, instructions, info=info)
+    if llm_summary:
+        info["method"] = "abstractif"
+        log_quality_metrics(text, llm_summary, doc_type, parse_instructions(instructions))
+        return llm_summary
 
     # ── Détection longueur
     length_info = detect_document_length(text)

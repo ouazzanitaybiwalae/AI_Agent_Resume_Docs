@@ -23,6 +23,27 @@ const EXAMPLE_PROMPTS = [
 function UploadForm({ file, setFile, instructions, setInstructions, docType, setDocType }) {
   const inputRef = useRef(null)
   const [isDragging, setIsDragging] = useState(false)
+  const [uploadError, setUploadError] = useState("")
+
+  const MAX_UPLOAD_SIZE = 50 * 1024 * 1024
+
+  const validateFile = (selectedFile) => {
+    if (!selectedFile) return
+
+    const supported = /\.(pdf|docx|txt)$/i.test(selectedFile.name)
+    if (!supported) {
+      setUploadError("Format non supporté. Sélectionnez un fichier PDF, DOCX ou TXT.")
+      return
+    }
+
+    if (selectedFile.size > MAX_UPLOAD_SIZE) {
+      setUploadError("Le fichier dépasse la taille maximale autorisée de 50 Mo.")
+      return
+    }
+
+    setUploadError("")
+    setFile(selectedFile)
+  }
 
   const handleDragOver = (e) => {
     e.preventDefault()
@@ -38,13 +59,11 @@ function UploadForm({ file, setFile, instructions, setInstructions, docType, set
     e.preventDefault()
     setIsDragging(false)
     const f = e.dataTransfer.files[0]
-    if (f && (f.type === "text/plain" || f.type === "application/pdf" || f.type === "application/vnd.openxmlformats-officedocument.wordprocessingml.document")) {
-      setFile(f)
-    }
+    validateFile(f)
   }
 
   const handleChange = (e) => {
-    if (e.target.files[0]) setFile(e.target.files[0])
+    validateFile(e.target.files[0])
   }
 
   const handleExampleClick = (example) => {
@@ -93,13 +112,19 @@ function UploadForm({ file, setFile, instructions, setInstructions, docType, set
             </div>
             <button 
               className="file-remove"
-              onClick={(e) => { e.stopPropagation(); setFile(null) }}
+              onClick={(e) => {
+                e.stopPropagation()
+                setUploadError("")
+                setFile(null)
+              }}
             >
               ✕
             </button>
           </div>
         )}
       </div>
+
+      {uploadError && <div className="error-message">{uploadError}</div>}
 
       {/* Type de document */}
       <div className="section">

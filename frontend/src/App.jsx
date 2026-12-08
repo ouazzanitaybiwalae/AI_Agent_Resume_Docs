@@ -5,6 +5,7 @@ import SummaryDisplay from "./components/SummaryDisplay";
 import "./App.css";
 
 function App() {
+  const apiUrl = (import.meta.env.VITE_API_URL || "http://localhost:8000").replace(/\/+$/, "");
   const [file, setFile] = useState(null);
   const [instructions, setInstructions] = useState("");
   const [docType, setDocType] = useState("auto");
@@ -12,6 +13,8 @@ function App() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [fileName, setFileName] = useState("");
+  const [method, setMethod] = useState("");
+  const [llmStatus, setLlmStatus] = useState("");
 
   const handleSummarize = async () => {
     if (!file) {
@@ -35,7 +38,7 @@ function App() {
     }
 
     try {
-      const res = await fetch("http://localhost:8000/summarize", {
+      const res = await fetch(`${apiUrl}/summarize`, {
         method: "POST",
         body: formData,
       });
@@ -47,6 +50,8 @@ function App() {
       } else {
         setSummary(data.summary);
         setFileName(data.filename);
+        setMethod(data.method || "");
+        setLlmStatus(data.llm_status || "");
       }
     } catch {
       setError("Erreur de connexion au serveur");
@@ -62,6 +67,8 @@ function App() {
     setDocType("auto");
     setError("");
     setFileName("");
+    setMethod("");
+    setLlmStatus("");
   };
 
   const handleCopy = () => {
@@ -112,6 +119,8 @@ function App() {
             fileName={fileName}
             docType={docType}
             instructions={instructions}
+            method={method}
+            llmStatus={llmStatus}
             onReset={handleReset}
             onCopy={handleCopy}
           />

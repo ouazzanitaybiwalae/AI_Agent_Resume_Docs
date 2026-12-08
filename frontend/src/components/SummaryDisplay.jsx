@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import { renderSummary } from '../utils/renderSummary';
 
 // ─── helpers ──────────────────────────────────────────────────────────────────
 
@@ -148,7 +149,16 @@ function FinancialDashboard({ data }) {
 
 // ─── Composant principal ──────────────────────────────────────────────────────
 
-function SummaryDisplay({ summary, fileName, docType, instructions, onReset, onCopy }) {
+function SummaryDisplay({ summary, fileName, docType, instructions, method, llmStatus, onReset, onCopy }) {
+
+  const methodLabel =
+    method === 'abstractif' ? 'Résumé abstractif (IA)' :
+    method === 'financial'  ? 'Extraction des KPIs'    :
+    'Résumé extractif';
+  const llmWarning =
+    method === 'extractif' && llmStatus && llmStatus !== 'ok'
+      ? `Résumé IA indisponible : ${llmStatus}. Résumé extractif utilisé.`
+      : '';
 
   const financialData = useMemo(() => {
     try {
@@ -168,7 +178,7 @@ function SummaryDisplay({ summary, fileName, docType, instructions, onReset, onC
       <div className="result-container financial">
         <div className="result-header">
           <div className="result-meta">
-            <span className="result-badge">Résumé extractif</span>
+            <span className="result-badge">{methodLabel}</span>
             <span className="result-badge secondary">Rapport financier</span>
             {instructions && <span className="result-badge accent">Instructions</span>}
           </div>
@@ -214,7 +224,7 @@ function SummaryDisplay({ summary, fileName, docType, instructions, onReset, onC
     <div className="result-container">
       <div className="result-header">
         <div className="result-meta">
-          <span className="result-badge">Résumé extractif</span>
+          <span className="result-badge">{methodLabel}</span>
           {docType && docType !== "auto" && (
             <span className="result-badge secondary">{getDocTypeLabel(docType)}</span>
           )}
@@ -240,8 +250,12 @@ function SummaryDisplay({ summary, fileName, docType, instructions, onReset, onC
         <span>{fileName}</span>
       </div>
 
+      {llmWarning && (
+        <div className="error-message" style={{ marginBottom: '12px' }}>⚠️ {llmWarning}</div>
+      )}
+
       <div className="result-content">
-        <div className="result-text" dangerouslySetInnerHTML={{ __html: summary }} />
+        <div className="result-text" dangerouslySetInnerHTML={{ __html: renderSummary(summary) }} />
       </div>
 
       <button className="new-doc-btn" onClick={onReset}>
